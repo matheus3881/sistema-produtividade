@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Loader2, Plus, Trash2, X } from 'lucide-react';
 import { createTreeNodeAction, updateTreeNodeAction } from '@/actions/tree';
+import { EASE_OUT } from '@/lib/motion';
 import { PILLAR_BY_KEY } from '@/lib/pillars';
 import {
   ALLOWED_DURATION_MONTHS,
@@ -40,6 +42,7 @@ interface NodeEditModalProps {
 }
 
 export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
+  const reduce = useReducedMotion();
   const [title, setTitle] = useState('');
   const [type, setType] = useState<'habit' | 'mission'>('habit');
   const [cadence, setCadence] = useState<HabitCadenceValue>('weekly');
@@ -97,11 +100,9 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
     return () => window.removeEventListener('keydown', handleKey);
   }, [state, onClose]);
 
-  if (!state) return null;
-
-  const pillarKey = state.mode === 'create' ? state.pillarKey : state.node.pillarKey;
-  const pillar = PILLAR_BY_KEY[pillarKey];
-  const minUnits = state.mode === 'edit' ? state.node.completedUnits : 0;
+  const pillarKey = state ? (state.mode === 'create' ? state.pillarKey : state.node.pillarKey) : null;
+  const pillar = pillarKey ? PILLAR_BY_KEY[pillarKey] : null;
+  const minUnits = state?.mode === 'edit' ? state.node.completedUnits : 0;
 
   const isMonthlyHabit = type === 'habit' && cadence === 'monthly';
 
@@ -230,22 +231,33 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="node-edit-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-    >
-      <div
-        className="modal-backdrop fixed inset-0 bg-black/70 backdrop-blur-[2px]"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <AnimatePresence>
+      {state && pillar ? (
+        <div
+          key="node-edit-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="node-edit-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
+            className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
+            onClick={onClose}
+            aria-hidden="true"
+          />
 
-      <form
-        onSubmit={(e) => void handleSubmit(e)}
-        className="modal-panel relative z-10 max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#111114] p-5"
-      >
+          <motion.form
+            onSubmit={(e) => void handleSubmit(e)}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 4 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+            className="relative z-10 max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#111114] p-5 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.06)]"
+          >
         <header className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3">
           <div>
             <p className="text-[11px] font-medium" style={{ color: pillar.accentHex }}>
@@ -277,7 +289,7 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
             maxLength={120}
             required
             placeholder="Ex.: Correr 30 min"
-            className="min-h-10 w-full rounded-lg border border-white/[0.1] bg-[#09090b] px-3 text-sm text-zinc-100 transition-colors focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/15"
+            className="input-obsidian min-h-10 w-full rounded-lg px-3 text-sm text-zinc-100"
           />
         </div>
 
@@ -290,7 +302,7 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
                 disabled={state.mode === 'edit'}
                 onClick={() => setType('habit')}
                 aria-pressed={type === 'habit'}
-                className={`min-h-8 rounded text-xs font-medium transition-colors disabled:cursor-not-allowed ${
+                className={`pressable min-h-8 rounded text-xs font-medium disabled:cursor-not-allowed ${
                   type === 'habit'
                     ? 'bg-[var(--bg-elevated)] text-slate-100'
                     : 'text-slate-400 hover:text-slate-200'
@@ -303,7 +315,7 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
                 disabled={state.mode === 'edit'}
                 onClick={() => setType('mission')}
                 aria-pressed={type === 'mission'}
-                className={`min-h-8 rounded text-xs font-medium transition-colors disabled:cursor-not-allowed ${
+                className={`pressable min-h-8 rounded text-xs font-medium disabled:cursor-not-allowed ${
                   type === 'mission'
                     ? 'bg-[var(--bg-elevated)] text-slate-100'
                     : 'text-slate-400 hover:text-slate-200'
@@ -357,7 +369,7 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
                   type="button"
                   onClick={() => setCadence('weekly')}
                   aria-pressed={cadence === 'weekly'}
-                  className={`min-h-7 rounded px-2.5 text-xs font-medium transition-colors ${
+                  className={`pressable min-h-7 rounded px-2.5 text-xs font-medium ${
                     cadence === 'weekly'
                       ? 'bg-[var(--bg-elevated)] text-slate-100'
                       : 'text-slate-400 hover:text-slate-200'
@@ -369,7 +381,7 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
                   type="button"
                   onClick={() => setCadence('monthly')}
                   aria-pressed={cadence === 'monthly'}
-                  className={`min-h-7 rounded px-2.5 text-xs font-medium transition-colors ${
+                  className={`pressable min-h-7 rounded px-2.5 text-xs font-medium ${
                     cadence === 'monthly'
                       ? 'bg-[var(--bg-elevated)] text-slate-100'
                       : 'text-slate-400 hover:text-slate-200'
@@ -392,7 +404,7 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
                       type="button"
                       onClick={() => setMonthlyFrequency(freq)}
                       aria-pressed={monthlyFrequency === freq}
-                      className={`min-h-9 min-w-10 rounded border px-2 text-xs font-semibold tabular-nums transition-colors ${
+                      className={`pressable min-h-9 min-w-10 rounded-lg border px-2 text-xs font-semibold tabular-nums ${
                         monthlyFrequency === freq
                           ? 'border-white/35 bg-zinc-100 text-zinc-950'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-slate-400 hover:text-slate-200'
@@ -436,7 +448,7 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
                       type="button"
                       onClick={() => setWeeklyFrequency(freq)}
                       aria-pressed={weeklyFrequency === freq}
-                      className={`min-h-9 min-w-10 rounded border px-2 text-xs font-semibold tabular-nums transition-colors ${
+                      className={`pressable min-h-9 min-w-10 rounded-lg border px-2 text-xs font-semibold tabular-nums ${
                         weeklyFrequency === freq
                           ? 'border-white/35 bg-zinc-100 text-zinc-950'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-slate-400 hover:text-slate-200'
@@ -485,7 +497,7 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
                         type="button"
                         onClick={() => handleRemoveStep(idx)}
                         aria-label={`Remover etapa ${idx + 1}`}
-                        className="rounded p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
+                        className="pressable rounded-lg p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -515,7 +527,7 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
                   type="button"
                   onClick={handleAddStep}
                   disabled={!newStepLabel.trim()}
-                  className="inline-flex min-h-9 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-45"
+                  className="btn-secondary inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-medium disabled:opacity-45"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Etapa
@@ -547,20 +559,22 @@ export function NodeEditModal({ state, onClose, onSaved }: NodeEditModalProps) {
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="pressable min-h-9 rounded-lg border border-white/[0.1] px-4 text-xs font-medium text-zinc-300 hover:bg-white/[0.05] hover:text-zinc-100"
+            className="btn-secondary min-h-9 rounded-lg px-4 text-xs font-medium"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isSaving}
-            className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-zinc-100 px-4 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-50"
+            className="btn-primary inline-flex min-h-9 items-center gap-1.5 rounded-lg px-4 text-xs font-semibold disabled:opacity-50"
           >
             {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
             {state.mode === 'create' ? 'Adicionar nó' : 'Salvar alterações'}
           </button>
         </div>
-      </form>
-    </div>
+          </motion.form>
+        </div>
+      ) : null}
+    </AnimatePresence>
   );
 }

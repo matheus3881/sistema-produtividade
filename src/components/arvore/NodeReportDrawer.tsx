@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { CalendarDays, Check, Circle, Lock, Trophy, X, Zap } from 'lucide-react';
 import { PillarIcon } from '@/components/ui/PillarIcon';
 import { formatShortDatePtBr } from '@/lib/dates';
+import { EASE_DRAWER, EASE_OUT } from '@/lib/motion';
 import { PILLAR_BY_KEY } from '@/lib/pillars';
 import { formatDurationLabel, formatDurationMonthsLabel, type DurationMonths, type DurationWeeks } from '@/lib/validators';
 import { calculateProgressPercent, type MonthlyHistoryCell, type WeeklyHistoryCell } from '@/lib/xp';
@@ -76,8 +78,18 @@ function getMonthStatusStyle(status: MonthlyHistoryCell['status']) {
 }
 
 export function NodeReportDrawer({ node, onClose }: NodeReportDrawerProps) {
+  const reduce = useReducedMotion();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [selectedPeriodIndex, setSelectedPeriodIndex] = useState<number>(0);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     if (!node) return;
@@ -108,58 +120,84 @@ export function NodeReportDrawer({ node, onClose }: NodeReportDrawerProps) {
     };
   }, [node, onClose]);
 
-  if (!node) return null;
+  const pillar = node ? PILLAR_BY_KEY[node.pillarKey] : null;
+  const progressPercent = node ? calculateProgressPercent(node.completedUnits, node.targetUnits) : 0;
+  const isMonthlyHabit = Boolean(node && node.type === 'habit' && node.cadence === 'monthly');
 
-  const pillar = PILLAR_BY_KEY[node.pillarKey];
-  const progressPercent = calculateProgressPercent(node.completedUnits, node.targetUnits);
-  const isMonthlyHabit = node.type === 'habit' && node.cadence === 'monthly';
+  const selectedCell = node
+    ? node.weeklyHistory[Math.min(selectedPeriodIndex, Math.max(0, node.weeklyHistory.length - 1))] ??
+      null
+    : null;
 
-  const selectedCell =
-    node.weeklyHistory[Math.min(selectedPeriodIndex, Math.max(0, node.weeklyHistory.length - 1))] ??
-    null;
+  const selectedMonthCell = node
+    ? node.monthlyHistory[
+        Math.min(selectedPeriodIndex, Math.max(0, node.monthlyHistory.length - 1))
+      ] ?? null
+    : null;
 
-  const selectedMonthCell =
-    node.monthlyHistory[
-      Math.min(selectedPeriodIndex, Math.max(0, node.monthlyHistory.length - 1))
-    ] ?? null;
+  const perfectCount = node
+    ? node.weeklyHistory.filter((c) => c.status === 'perfect' || c.status === 'completed').length
+    : 0;
+  const partialCount = node
+    ? node.weeklyHistory.filter((c) => c.status === 'partial' || c.status === 'progress').length
+    : 0;
+  const zeroCount = node ? node.weeklyHistory.filter((c) => c.status === 'zero').length : 0;
 
-  const perfectCount = node.weeklyHistory.filter(
-    (c) => c.status === 'perfect' || c.status === 'completed',
-  ).length;
-  const partialCount = node.weeklyHistory.filter(
-    (c) => c.status === 'partial' || c.status === 'progress',
-  ).length;
-  const zeroCount = node.weeklyHistory.filter((c) => c.status === 'zero').length;
+  const monthPerfectCount = node
+    ? node.monthlyHistory.filter((c) => c.status === 'perfect').length
+    : 0;
+  const monthPartialCount = node
+    ? node.monthlyHistory.filter((c) => c.status === 'partial').length
+    : 0;
+  const monthZeroCount = node
+    ? node.monthlyHistory.filter((c) => c.status === 'zero').length
+    : 0;
+  const monthUpcomingCount = node
+    ? node.monthlyHistory.filter((c) => c.status === 'upcoming').length
+    : 0;
 
-  const monthPerfectCount = node.monthlyHistory.filter((c) => c.status === 'perfect').length;
-  const monthPartialCount = node.monthlyHistory.filter((c) => c.status === 'partial').length;
-  const monthZeroCount = node.monthlyHistory.filter((c) => c.status === 'zero').length;
-  const monthUpcomingCount = node.monthlyHistory.filter((c) => c.status === 'upcoming').length;
+  const durationText = node
+    ? isMonthlyHabit
+      ? node.durationMonths === 3 || node.durationMonths === 6 || node.durationMonths === 12
+        ? formatDurationMonthsLabel(node.durationMonths as DurationMonths)
+        : null
+      : node.durationWeeks === 12 || node.durationWeeks === 24 || node.durationWeeks === 48
+        ? formatDurationLabel(node.durationWeeks as DurationWeeks)
+        : null
+    : null;
 
-  const durationText = isMonthlyHabit
-    ? node.durationMonths === 3 || node.durationMonths === 6 || node.durationMonths === 12
-      ? formatDurationMonthsLabel(node.durationMonths as DurationMonths)
-      : null
-    : node.durationWeeks === 12 || node.durationWeeks === 24 || node.durationWeeks === 48
-      ? formatDurationLabel(node.durationWeeks as DurationWeeks)
-      : null;
+  const drawerHidden = isDesktop ? { x: '100%' } : { y: '100%' };
+  const drawerVisible = isDesktop ? { x: 0 } : { y: 0 };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center md:items-stretch md:justify-end"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="node-drawer-title"
-    >
-      {/* Backdrop */}
-      <div
-        className="modal-backdrop fixed inset-0 bg-black/70 backdrop-blur-[2px]"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <AnimatePresence>
+      {node && pillar ? (
+        <div
+          key="node-report-drawer"
+          className="fixed inset-0 z-50 flex items-end justify-center md:items-stretch md:justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="node-drawer-title"
+        >
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+            className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
+            onClick={onClose}
+            aria-hidden="true"
+          />
 
-      {/* Bottom Sheet mobile / Drawer lateral desktop */}
-      <div className="drawer-panel relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-white/[0.09] bg-[#111114] md:h-full md:max-h-none md:max-w-[440px] md:rounded-none md:border-y-0 md:border-r-0">
+          {/* Bottom Sheet mobile / Drawer lateral desktop */}
+          <motion.div
+            initial={reduce ? { opacity: 0 } : drawerHidden}
+            animate={reduce ? { opacity: 1 } : drawerVisible}
+            exit={reduce ? { opacity: 0 } : drawerHidden}
+            transition={{ duration: reduce ? 0.16 : 0.28, ease: EASE_DRAWER }}
+            className="relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-white/[0.09] bg-[#111114] shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.85)] md:h-full md:max-h-none md:max-w-[440px] md:rounded-none md:border-y-0 md:border-r-0 md:shadow-[-20px_0_60px_-20px_rgba(0,0,0,0.85)]"
+          >
         {/* Mobile grab handle */}
         <div className="flex justify-center pt-2.5 md:hidden" aria-hidden="true">
           <span className="h-1 w-10 rounded-full bg-white/20" />
@@ -414,7 +452,15 @@ export function NodeReportDrawer({ node, onClose }: NodeReportDrawerProps) {
                   </div>
 
                   {selectedMonthCell ? (
-                    <div className="space-y-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3 text-xs">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={selectedMonthCell.monthKey}
+                        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                        transition={{ duration: 0.14, ease: EASE_OUT }}
+                        className="space-y-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3 text-xs"
+                      >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-slate-100 tabular-nums">
                           Mês {selectedMonthCell.index} · {selectedMonthCell.monthLabel}
@@ -449,7 +495,8 @@ export function NodeReportDrawer({ node, onClose }: NodeReportDrawerProps) {
                           Mês futuro planejado dentro do horizonte do hábito.
                         </p>
                       )}
-                    </div>
+                      </motion.div>
+                    </AnimatePresence>
                   ) : null}
                 </>
               )}
@@ -523,7 +570,15 @@ export function NodeReportDrawer({ node, onClose }: NodeReportDrawerProps) {
                   </div>
 
                   {selectedCell ? (
-                    <div className="space-y-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3 text-xs">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={selectedCell.weekNumber}
+                        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -3 }}
+                        transition={{ duration: 0.14, ease: EASE_OUT }}
+                        className="space-y-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3 text-xs"
+                      >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-slate-100 tabular-nums">
                           Semana {selectedCell.index} · {selectedCell.rangeLabel}
@@ -555,14 +610,17 @@ export function NodeReportDrawer({ node, onClose }: NodeReportDrawerProps) {
                         Origem: {selectedCell.dailyCount} diário · {selectedCell.weeklyReviewCount}{' '}
                         revisão semanal
                       </p>
-                    </div>
+                      </motion.div>
+                    </AnimatePresence>
                   ) : null}
                 </>
               )}
             </section>
           )}
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </div>
+      ) : null}
+    </AnimatePresence>
   );
 }
