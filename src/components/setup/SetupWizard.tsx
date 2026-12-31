@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check } from 'lucide-react';
+import { EASE_OUT, SPRING_INDICATOR } from '@/lib/motion';
 import { MAX_ACTIVE_PILLARS, MIN_ACTIVE_PILLARS, PILLAR_KEYS, type PillarKeyValue } from '@/lib/validators';
 import { BrainDumpStep } from './BrainDumpStep';
 import { NodesBuilderStep } from './NodesBuilderStep';
@@ -43,6 +45,7 @@ const STEP_META: readonly { number: SetupStepNumber; label: string }[] = [
 ];
 
 export function SetupWizard({ initialItems, initialTracks }: SetupWizardProps) {
+  const reduce = useReducedMotion();
   const initialActivePillars = initialTracks.filter((t) => t.isActive).map((t) => t.pillarKey);
   const hasValidInitialPillars =
     initialActivePillars.length >= MIN_ACTIVE_PILLARS &&
@@ -51,6 +54,12 @@ export function SetupWizard({ initialItems, initialTracks }: SetupWizardProps) {
   const [step, setStep] = useState<SetupStepNumber>(
     initialItems.length >= MIN_ACTIVE_PILLARS && hasValidInitialPillars ? 3 : 1,
   );
+  const [direction, setDirection] = useState<1 | -1>(1);
+
+  function goToStep(nextStep: SetupStepNumber) {
+    setDirection(nextStep >= step ? 1 : -1);
+    setStep(nextStep);
+  }
   const [items, setItems] = useState<InitialBrainDumpItem[]>(initialItems);
   const [activePillars, setActivePillars] = useState<PillarKeyValue[]>(initialActivePillars);
   const [nodesByPillar, setNodesByPillar] = useState<Record<PillarKeyValue, DraftNodeConfig[]>>(
@@ -113,7 +122,7 @@ export function SetupWizard({ initialItems, initialTracks }: SetupWizardProps) {
       }
       return next;
     });
-    setStep(3);
+    goToStep(3);
   }
 
   function handleAssignItem(item: InitialBrainDumpItem, pillarKey: PillarKeyValue) {
@@ -198,19 +207,27 @@ export function SetupWizard({ initialItems, initialTracks }: SetupWizardProps) {
             <button
               key={meta.number}
               type="button"
-              onClick={() => navigable && setStep(meta.number)}
+              onClick={() => navigable && goToStep(meta.number)}
               disabled={!navigable}
               aria-current={isCurrent ? 'step' : undefined}
-              className={`pressable flex min-h-12 items-center gap-2.5 rounded-xl border px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/25 disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`pressable relative flex min-h-12 items-center gap-2.5 rounded-xl border px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/25 disabled:cursor-not-allowed disabled:opacity-40 ${
                 isCurrent
-                  ? 'border-white/25 bg-[#18181c] text-zinc-100'
+                  ? 'border-transparent text-zinc-100'
                   : isDone
                     ? 'border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-200 hover:bg-emerald-400/[0.12]'
                     : 'border-white/[0.08] bg-[#111114] text-zinc-400 hover:text-zinc-200'
               }`}
             >
+              {isCurrent ? (
+                <motion.span
+                  layoutId="setup-step-active"
+                  transition={SPRING_INDICATOR}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-xl border border-white/25 bg-[#18181c] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                />
+              ) : null}
               <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums ${
+                className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums ${
                   isCurrent
                     ? 'bg-zinc-100 text-zinc-950'
                     : isDone
@@ -220,40 +237,59 @@ export function SetupWizard({ initialItems, initialTracks }: SetupWizardProps) {
               >
                 {isDone ? <Check className="h-3.5 w-3.5 stroke-[2.75]" aria-hidden="true" /> : meta.number}
               </span>
-              <span className="truncate text-xs font-medium sm:text-sm">{meta.label}</span>
+              <span className="relative z-10 truncate text-xs font-medium sm:text-sm">{meta.label}</span>
             </button>
           );
         })}
       </nav>
 
       {/* Conteúdo da etapa ativa */}
-      <div className="surface-card rounded-xl p-4 sm:p-6">
-        {step === 1 ? (
-          <BrainDumpStep
-            items={items}
-            onItemsChange={handleItemsChange}
-            onNext={() => setStep(2)}
-          />
-        ) : step === 2 ? (
-          <PillarsStep
-            selectedPillars={activePillars}
-            onSaved={handlePillarsSaved}
-            onBack={() => setStep(1)}
-          />
-        ) : (
-          <NodesBuilderStep
-            brainDumpItems={items}
-            activePillars={activePillars}
-            nodesByPillar={nodesByPillar}
-            maxActiveByPillar={maxActiveByPillar}
-            onAssignItem={handleAssignItem}
-            onUnassignNode={handleUnassignNode}
-            onMoveNode={handleMoveNode}
-            onUpdateNode={handleUpdateNode}
-            onSetMaxActive={handleSetMaxActive}
-            onBack={() => setStep(2)}
-          />
-        )}
+      <div className="surface-card overflow-x-clip rounded-xl p-4 sm:p-6">
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          <motion.div
+            key={step}
+            custom={direction}
+            initial={
+              reduce
+                ? { opacity: 0 }
+                : { opacity: 0, x: direction * 18 }
+            }
+            animate={{ opacity: 1, x: 0 }}
+            exit={
+              reduce
+                ? { opacity: 0 }
+                : { opacity: 0, x: direction * -14 }
+            }
+            transition={{ duration: 0.2, ease: EASE_OUT }}
+          >
+            {step === 1 ? (
+              <BrainDumpStep
+                items={items}
+                onItemsChange={handleItemsChange}
+                onNext={() => goToStep(2)}
+              />
+            ) : step === 2 ? (
+              <PillarsStep
+                selectedPillars={activePillars}
+                onSaved={handlePillarsSaved}
+                onBack={() => goToStep(1)}
+              />
+            ) : (
+              <NodesBuilderStep
+                brainDumpItems={items}
+                activePillars={activePillars}
+                nodesByPillar={nodesByPillar}
+                maxActiveByPillar={maxActiveByPillar}
+                onAssignItem={handleAssignItem}
+                onUnassignNode={handleUnassignNode}
+                onMoveNode={handleMoveNode}
+                onUpdateNode={handleUpdateNode}
+                onSetMaxActive={handleSetMaxActive}
+                onBack={() => goToStep(2)}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );
