@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -11,6 +12,7 @@ import {
   Tooltip,
 } from 'recharts';
 import { PillarIcon } from '@/components/ui/PillarIcon';
+import { SPRING_INDICATOR } from '@/lib/motion';
 import { PILLAR_BY_KEY } from '@/lib/pillars';
 import type { RadarScoreMode } from '@/lib/xp';
 import type { ReviewPillarRadarDatum } from './types';
@@ -21,6 +23,7 @@ interface PillarRadarChartProps {
 }
 
 export function PillarRadarChart({ data, weekRangeLabel }: PillarRadarChartProps) {
+  const reduce = useReducedMotion();
   const [mode, setMode] = useState<RadarScoreMode>('weekly_adherence');
   const [mounted, setMounted] = useState(false);
 
@@ -56,25 +59,41 @@ export function PillarRadarChart({ data, weekRangeLabel }: PillarRadarChartProps
             type="button"
             onClick={() => setMode('weekly_adherence')}
             aria-pressed={mode === 'weekly_adherence'}
-            className={`pressable min-h-8 rounded-md px-3 text-xs font-medium ${
+            className={`pressable relative min-h-8 rounded-md px-3 text-xs font-medium ${
               mode === 'weekly_adherence'
-                ? 'bg-zinc-100 text-zinc-950'
+                ? 'text-zinc-950'
                 : 'text-zinc-400 hover:text-zinc-100'
             }`}
           >
-            Última semana
+            {mode === 'weekly_adherence' ? (
+              <motion.span
+                layoutId="radar-mode-pill"
+                transition={SPRING_INDICATOR}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-md bg-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+              />
+            ) : null}
+            <span className="relative z-10">Última semana</span>
           </button>
           <button
             type="button"
             onClick={() => setMode('cycle_xp')}
             aria-pressed={mode === 'cycle_xp'}
-            className={`pressable min-h-8 rounded-md px-3 text-xs font-medium ${
+            className={`pressable relative min-h-8 rounded-md px-3 text-xs font-medium ${
               mode === 'cycle_xp'
-                ? 'bg-zinc-100 text-zinc-950'
+                ? 'text-zinc-950'
                 : 'text-zinc-400 hover:text-zinc-100'
             }`}
           >
-            Ciclo total
+            {mode === 'cycle_xp' ? (
+              <motion.span
+                layoutId="radar-mode-pill"
+                transition={SPRING_INDICATOR}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-md bg-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+              />
+            ) : null}
+            <span className="relative z-10">Ciclo total</span>
           </button>
         </div>
       </div>
@@ -123,6 +142,8 @@ export function PillarRadarChart({ data, weekRangeLabel }: PillarRadarChartProps
                 strokeWidth={1.75}
                 fill="#38bdf8"
                 fillOpacity={0.18}
+                isAnimationActive={!reduce}
+                animationDuration={420}
               />
             </RadarChart>
           </ResponsiveContainer>
@@ -138,7 +159,7 @@ export function PillarRadarChart({ data, weekRangeLabel }: PillarRadarChartProps
           return (
             <div
               key={item.pillarKey}
-              className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#09090b] px-3.5 py-2.5"
+              className="surface-card-interactive flex items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-[#09090b] px-3.5 py-2.5"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <span

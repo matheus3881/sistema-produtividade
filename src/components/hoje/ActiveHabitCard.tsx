@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarRange, Check, Loader2, Plus, Undo2 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { CalendarRange, Loader2, Plus, Undo2 } from 'lucide-react';
 import {
   recordMonthlyHabitCheckinAction,
   toggleHabitCheckinAction,
   type CheckinActionData,
 } from '@/actions/checkins';
+import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
 import { PillarIcon } from '@/components/ui/PillarIcon';
+import { EASE_OUT } from '@/lib/motion';
 import { PILLAR_BY_KEY } from '@/lib/pillars';
 import { calculateProgressPercent } from '@/lib/xp';
 import type { HojeNodeItem } from './types';
@@ -19,6 +22,7 @@ interface ActiveHabitCardProps {
 
 export function ActiveHabitCard({ node, onResult }: ActiveHabitCardProps) {
   const pillar = PILLAR_BY_KEY[node.pillarKey];
+  const reduce = useReducedMotion();
 
   const [doneToday, setDoneToday] = useState(node.doneToday);
   const [completedUnits, setCompletedUnits] = useState(node.completedUnits);
@@ -26,7 +30,8 @@ export function ActiveHabitCard({ node, onResult }: ActiveHabitCardProps) {
   const [monthCount, setMonthCount] = useState(node.monthCheckinsCount);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [flashXp, setFlashXp] = useState(false);
+  const [flashKey, setFlashKey] = useState(0);
+  const [showFloatXp, setShowFloatXp] = useState(false);
 
   useEffect(() => {
     setDoneToday(node.doneToday);
@@ -40,6 +45,12 @@ export function ActiveHabitCard({ node, onResult }: ActiveHabitCardProps) {
   const monthlyGoal = node.monthlyFrequency ?? 1;
   const monthGoalReached = isMonthly && monthCount >= monthlyGoal;
 
+  function triggerXpFeedback() {
+    setFlashKey((k) => k + 1);
+    setShowFloatXp(true);
+    window.setTimeout(() => setShowFloatXp(false), 860);
+  }
+
   async function handleMonthlyAction(action: 'add' | 'undo') {
     if (isPending) return;
     setError(null);
@@ -51,8 +62,7 @@ export function ActiveHabitCard({ node, onResult }: ActiveHabitCardProps) {
     setCompletedUnits(Math.max(0, Math.min(node.targetUnits, prevUnits + delta)));
     setMonthCount(Math.max(0, prevMonth + delta));
     if (action === 'add') {
-      setFlashXp(true);
-      window.setTimeout(() => setFlashXp(false), 900);
+      triggerXpFeedback();
     }
 
     setIsPending(true);
@@ -88,8 +98,7 @@ export function ActiveHabitCard({ node, onResult }: ActiveHabitCardProps) {
     setCompletedUnits(nextUnits);
     setWeekCount(nextWeek);
     if (nextDone) {
-      setFlashXp(true);
-      window.setTimeout(() => setFlashXp(false), 900);
+      triggerXpFeedback();
     }
 
     setIsPending(true);
@@ -112,7 +121,14 @@ export function ActiveHabitCard({ node, onResult }: ActiveHabitCardProps) {
   }
 
   return (
-    <article className="surface-card rounded-xl p-4 transition-colors duration-200 hover:border-white/[0.14] sm:p-5">
+    <article className="surface-card surface-card-interactive relative rounded-xl p-4 sm:p-5">
+      {flashKey > 0 ? (
+        <span
+          key={`flash-${flashKey}`}
+          aria-hidden="true"
+          className="card-check-flash pointer-events-none absolute inset-0 rounded-xl"
+        />
+      ) : null}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -142,12 +158,6 @@ export function ActiveHabitCard({ node, onResult }: ActiveHabitCardProps) {
                 {weekCount}/{node.weeklyFrequency} sem
               </span>
             ) : null}
-
-            {flashXp ? (
-              <span className="xp-badge-pop font-mono text-[10px] font-semibold text-emerald-400 tabular-nums">
-                +1 XP
-              </span>
-            ) : null}
           </div>
 
           <h2 className="text-base font-semibold leading-snug text-zinc-100">{node.title}</h2>
@@ -155,66 +165,120 @@ export function ActiveHabitCard({ node, onResult }: ActiveHabitCardProps) {
         </div>
 
         {!isMonthly ? (
-          <button
-            type="button"
-            onClick={() => void handleToggle()}
-            disabled={isPending}
-            aria-pressed={doneToday}
-            aria-label={
-              doneToday
-                ? `Desfazer check-in de hoje para ${node.title}`
-                : `Marcar check-in de hoje para ${node.title}`
-            }
-            className={`pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-4 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-wait ${
-              doneToday
-                ? 'border-emerald-400/35 bg-emerald-400/12 text-emerald-300 hover:bg-emerald-400/20'
-                : 'border-transparent bg-zinc-100 text-zinc-950 hover:bg-white'
-            }`}
-          >
-            {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : doneToday ? (
-              <>
-                <Check className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
-                <span>Feito</span>
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-                <span>1 XP</span>
-              </>
-            )}
-          </button>
+          <div className="relative shrink-0">
+            <AnimatePresence>
+              {showFloatXp ? (
+                <span
+                  key={`float-${flashKey}`}
+                  aria-hidden="true"
+                  className="xp-float-up pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[11px] font-bold text-emerald-400 tabular-nums"
+                >
+                  +1 XP
+                </span>
+              ) : null}
+            </AnimatePresence>
+
+            <button
+              type="button"
+              onClick={() => void handleToggle()}
+              disabled={isPending}
+              aria-pressed={doneToday}
+              aria-label={
+                doneToday
+                  ? `Desfazer check-in de hoje para ${node.title}`
+                  : `Marcar check-in de hoje para ${node.title}`
+              }
+              className={`inline-flex min-h-11 min-w-[84px] items-center justify-center rounded-lg px-4 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-wait ${
+                doneToday ? 'btn-done' : 'btn-primary'
+              }`}
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                {isPending ? (
+                  <motion.span
+                    key="pending"
+                    initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, filter: 'blur(2px)' }}
+                    animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                    exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, filter: 'blur(2px)' }}
+                    transition={{ duration: 0.14, ease: EASE_OUT }}
+                    className="inline-flex items-center"
+                  >
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  </motion.span>
+                ) : doneToday ? (
+                  <motion.span
+                    key="done"
+                    initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, filter: 'blur(2px)' }}
+                    animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                    exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, filter: 'blur(2px)' }}
+                    transition={{ duration: 0.16, ease: EASE_OUT }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <AnimatedCheck checked={true} className="h-3.5 w-3.5" strokeWidth={3} />
+                    <span>Feito</span>
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="todo"
+                    initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, filter: 'blur(2px)' }}
+                    animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                    exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9, filter: 'blur(2px)' }}
+                    transition={{ duration: 0.16, ease: EASE_OUT }}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+                    <span>1 XP</span>
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+          </div>
         ) : null}
       </div>
 
       {isMonthly ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void handleMonthlyAction('add')}
-            disabled={isPending}
-            className="pressable inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-4 text-sm font-semibold text-zinc-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-wait sm:flex-none"
-          >
-            {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Plus className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
-            )}
-            +1 no mês
-          </button>
-
-          {monthCount > 0 ? (
+        <div className="relative mt-4 flex flex-wrap items-center gap-2">
+          <div className="relative">
+            {showFloatXp ? (
+              <span
+                aria-hidden="true"
+                className="xp-float-up pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[11px] font-bold text-emerald-400 tabular-nums"
+              >
+                +1 XP
+              </span>
+            ) : null}
             <button
               type="button"
-              onClick={() => void handleMonthlyAction('undo')}
+              onClick={() => void handleMonthlyAction('add')}
               disabled={isPending}
-              className="pressable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-white/[0.1] bg-transparent px-3.5 text-xs font-medium text-zinc-400 hover:border-white/[0.18] hover:bg-white/[0.04] hover:text-zinc-100 disabled:opacity-50"
+              className="btn-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-wait"
             >
-              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Desfazer
+              {isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Plus className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
+              )}
+              +1 no mês
             </button>
-          ) : null}
+          </div>
+
+          <AnimatePresence initial={false}>
+            {monthCount > 0 ? (
+              <motion.button
+                key="undo-monthly"
+                type="button"
+                onClick={() => void handleMonthlyAction('undo')}
+                disabled={isPending}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+                transition={{ duration: 0.16, ease: EASE_OUT }}
+                className="btn-secondary inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-medium text-zinc-300 disabled:opacity-50"
+              >
+                <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Desfazer
+              </motion.button>
+            ) : null}
+          </AnimatePresence>
         </div>
       ) : null}
 
@@ -236,20 +300,36 @@ export function ActiveHabitCard({ node, onResult }: ActiveHabitCardProps) {
         </div>
       </div>
 
-      {!isMonthly && doneToday ? (
-        <p className="mt-2.5 text-[11px] text-zinc-500">
-          Registrado hoje. Toque em &ldquo;Feito&rdquo; se precisar desfazer.
-        </p>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {!isMonthly && doneToday ? (
+          <motion.p
+            key="done-hint"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: -3 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -3 }}
+            transition={{ duration: 0.18, ease: EASE_OUT }}
+            className="mt-2.5 text-[11px] text-zinc-500"
+          >
+            Registrado hoje. Toque em &ldquo;Feito&rdquo; se precisar desfazer.
+          </motion.p>
+        ) : null}
+      </AnimatePresence>
 
-      {error ? (
-        <p
-          role="alert"
-          className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
-        >
-          {error}
-        </p>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {error ? (
+          <motion.p
+            key="err"
+            role="alert"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: EASE_OUT }}
+            className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+          >
+            {error}
+          </motion.p>
+        ) : null}
+      </AnimatePresence>
     </article>
   );
 }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Lock, LockOpen } from 'lucide-react';
 import {
   deleteTreeNodeAction,
@@ -10,6 +11,7 @@ import {
   setTrackMaxActiveAction,
   swapActiveNodeAction,
 } from '@/actions/tree';
+import { EASE_OUT, SPRING_INDICATOR } from '@/lib/motion';
 import { PILLAR_BY_KEY } from '@/lib/pillars';
 import { calculateProgressPercent } from '@/lib/xp';
 import { NodeEditModal, type NodeEditModalState } from './NodeEditModal';
@@ -47,6 +49,7 @@ function buildBusPathD(colCenterX: number): string {
 
 export function SkillTreeView({ tracks, isEditMode, globalActiveCount }: SkillTreeViewProps) {
   const router = useRouter();
+  const reduce = useReducedMotion();
   const [activeTabId, setActiveTabId] = useState<string>(tracks[0]?.id ?? '');
   const [selectedNode, setSelectedNode] = useState<TreeNodeItem | null>(null);
   const [hoveredTarget, setHoveredTarget] = useState<{ trackId: string; nodeIndex: number } | null>(
@@ -186,10 +189,8 @@ export function SkillTreeView({ tracks, isEditMode, globalActiveCount }: SkillTr
 
         <Link
           href="/revisao"
-          className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
-            isEditMode
-              ? 'border-amber-400/35 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20'
-              : 'border-white/[0.09] bg-[#111114] text-zinc-300 hover:border-white/[0.16] hover:text-zinc-100'
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+            isEditMode ? 'btn-amber' : 'btn-secondary'
           }`}
         >
           {isEditMode ? (
@@ -318,22 +319,30 @@ export function SkillTreeView({ tracks, isEditMode, globalActiveCount }: SkillTr
                     setActiveTabId(track.id);
                     setHoveredTarget(null);
                   }}
-                  className={`pressable flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-white/25 ${
+                  className={`pressable relative flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-white/25 ${
                     isSelected
-                      ? 'bg-[#18181c] text-zinc-100'
+                      ? 'border-transparent text-zinc-100'
                       : 'border-white/[0.08] bg-[#111114]/70 text-zinc-400 hover:border-white/[0.15] hover:text-zinc-200'
                   }`}
-                  style={isSelected ? { borderColor: `${pillar.accentHex}88` } : undefined}
                 >
+                  {isSelected ? (
+                    <motion.span
+                      layoutId="tree-mobile-tab"
+                      transition={SPRING_INDICATOR}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-lg border bg-[#18181c]"
+                      style={{ borderColor: `${pillar.accentHex}88` }}
+                    />
+                  ) : null}
                   <span
                     aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full"
+                    className="relative z-10 h-2 w-2 shrink-0 rounded-full"
                     style={{
                       backgroundColor: isSelected ? pillar.accentHex : 'rgba(255,255,255,0.2)',
                     }}
                   />
-                  <span>{pillar.shortLabel}</span>
-                  <span className="font-mono text-[10px] text-zinc-500 tabular-nums">
+                  <span className="relative z-10">{pillar.shortLabel}</span>
+                  <span className="relative z-10 font-mono text-[10px] text-zinc-500 tabular-nums">
                     {masteredCount}/{track.nodes.length}
                   </span>
                 </button>
@@ -341,27 +350,36 @@ export function SkillTreeView({ tracks, isEditMode, globalActiveCount }: SkillTr
             })}
           </div>
 
-          {activeMobileTrack ? (
-            <div className="mx-auto flex w-full max-w-[360px] flex-col items-center pb-4">
-              <TrackColumn
-                track={activeMobileTrack}
-                trackIndex={0}
-                selectedNodeId={selectedNode?.id ?? null}
-                highlightNodeIndex={
-                  focusTarget?.trackId === activeMobileTrack.id ? focusTarget.nodeIndex : null
-                }
-                isTrackHighlighted={focusTarget?.trackId === activeMobileTrack.id}
-                isTrackDimmed={false}
-                onSelectNode={setSelectedNode}
-                onHoverNode={(nodeIndex) =>
-                  setHoveredTarget(
-                    nodeIndex === null ? null : { trackId: activeMobileTrack.id, nodeIndex },
-                  )
-                }
-                {...columnEditProps}
-              />
-            </div>
-          ) : null}
+          <AnimatePresence mode="wait" initial={false}>
+            {activeMobileTrack ? (
+              <motion.div
+                key={activeMobileTrack.id}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: EASE_OUT }}
+                className="mx-auto flex w-full max-w-[360px] flex-col items-center pb-4"
+              >
+                <TrackColumn
+                  track={activeMobileTrack}
+                  trackIndex={0}
+                  selectedNodeId={selectedNode?.id ?? null}
+                  highlightNodeIndex={
+                    focusTarget?.trackId === activeMobileTrack.id ? focusTarget.nodeIndex : null
+                  }
+                  isTrackHighlighted={focusTarget?.trackId === activeMobileTrack.id}
+                  isTrackDimmed={false}
+                  onSelectNode={setSelectedNode}
+                  onHoverNode={(nodeIndex) =>
+                    setHoveredTarget(
+                      nodeIndex === null ? null : { trackId: activeMobileTrack.id, nodeIndex },
+                    )
+                  }
+                  {...columnEditProps}
+                />
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
 
         {/* Desktop (>= lg): Central Core Emblem -> Chamfered SVG Circuit Bus -> Tracks */}

@@ -252,7 +252,7 @@ export function NodesBuilderStep({
                         key={pillarKey}
                         type="button"
                         onClick={() => onAssignItem(item, pillarKey)}
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-base)] px-2.5 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:border-slate-400 hover:bg-[var(--bg-elevated)]"
+                        className="pressable inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:border-slate-400 hover:bg-[var(--bg-elevated)]"
                       >
                         <span
                           className="h-2 w-2 rounded-full"
@@ -419,7 +419,7 @@ export function NodesBuilderStep({
                               onClick={() => onMoveNode(pillarKey, node.localId, 'up')}
                               disabled={idx === 0}
                               aria-label={`Subir posição de ${node.title}`}
-                              className="flex min-h-8 min-w-8 items-center justify-center rounded border border-[var(--border-subtle)] text-slate-400 transition-colors hover:bg-[var(--bg-elevated)] hover:text-slate-100 disabled:opacity-35"
+                              className="pressable flex min-h-8 min-w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-slate-400 hover:bg-[var(--bg-elevated)] hover:text-slate-100 disabled:opacity-35"
                             >
                               <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -428,7 +428,7 @@ export function NodesBuilderStep({
                               onClick={() => onMoveNode(pillarKey, node.localId, 'down')}
                               disabled={idx === nodes.length - 1}
                               aria-label={`Descer posição de ${node.title}`}
-                              className="flex min-h-8 min-w-8 items-center justify-center rounded border border-[var(--border-subtle)] text-slate-400 transition-colors hover:bg-[var(--bg-elevated)] hover:text-slate-100 disabled:opacity-35"
+                              className="pressable flex min-h-8 min-w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-slate-400 hover:bg-[var(--bg-elevated)] hover:text-slate-100 disabled:opacity-35"
                             >
                               <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -437,7 +437,7 @@ export function NodesBuilderStep({
                               onClick={() => onUnassignNode(pillarKey, node.localId)}
                               aria-label={`Devolver ${node.title} ao Brain Dump`}
                               title="Devolver ao Brain Dump"
-                              className="flex min-h-8 min-w-8 items-center justify-center rounded border border-[var(--border-subtle)] text-slate-400 transition-colors hover:bg-rose-500/15 hover:text-rose-300"
+                              className="pressable flex min-h-8 min-w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
                             >
                               <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
@@ -461,7 +461,7 @@ export function NodesBuilderStep({
                               onChange={(e) =>
                                 onUpdateNode(pillarKey, node.localId, { title: e.target.value })
                               }
-                              className="min-h-9 w-full rounded-lg border border-white/[0.1] bg-[#09090b] px-2.5 text-sm text-zinc-100 transition-colors focus:border-white/30 focus:outline-none"
+                              className="input-obsidian min-h-9 w-full rounded-lg px-2.5 text-sm text-zinc-100"
                             />
                           </div>
 
@@ -476,7 +476,7 @@ export function NodesBuilderStep({
                                   onUpdateNode(pillarKey, node.localId, { type: 'habit' })
                                 }
                                 aria-pressed={node.type === 'habit'}
-                                className={`min-h-8 rounded text-xs font-medium transition-colors ${
+                                className={`pressable min-h-8 rounded text-xs font-medium ${
                                   node.type === 'habit'
                                     ? 'bg-[var(--bg-elevated)] text-slate-100'
                                     : 'text-slate-400 hover:text-slate-200'
@@ -490,7 +490,7 @@ export function NodesBuilderStep({
                                   onUpdateNode(pillarKey, node.localId, { type: 'mission' })
                                 }
                                 aria-pressed={node.type === 'mission'}
-                                className={`min-h-8 rounded text-xs font-medium transition-colors ${
+                                className={`pressable min-h-8 rounded text-xs font-medium ${
                                   node.type === 'mission'
                                     ? 'bg-[var(--bg-elevated)] text-slate-100'
                                     : 'text-slate-400 hover:text-slate-200'
@@ -517,7 +517,7 @@ export function NodesBuilderStep({
                                     durationMonths: Number(e.target.value) as DurationMonths,
                                   })
                                 }
-                                className="min-h-9 w-full rounded-lg border border-white/[0.1] bg-[#09090b] px-2.5 text-sm text-zinc-100 transition-colors focus:border-white/30 focus:outline-none"
+                                className="input-obsidian min-h-9 w-full rounded-lg px-2.5 text-sm text-zinc-100"
                               >
                                 {ALLOWED_DURATION_MONTHS.map((months) => (
                                   <option key={months} value={months}>
@@ -534,7 +534,7 @@ export function NodesBuilderStep({
                                     durationWeeks: Number(e.target.value) as DurationWeeks,
                                   })
                                 }
-                                className="min-h-9 w-full rounded-lg border border-white/[0.1] bg-[#09090b] px-2.5 text-sm text-zinc-100 transition-colors focus:border-white/30 focus:outline-none"
+                                className="input-obsidian min-h-9 w-full rounded-lg px-2.5 text-sm text-zinc-100"
                               >
                                 {ALLOWED_DURATION_WEEKS.map((weeks) => (
                                   <option key={weeks} value={weeks}>
@@ -560,7 +560,7 @@ export function NodesBuilderStep({
                                     onUpdateNode(pillarKey, node.localId, { cadence: 'weekly' })
                                   }
                                   aria-pressed={node.cadence === 'weekly'}
-                                  className={`min-h-7 rounded px-2.5 text-[11px] font-medium transition-colors ${
+                                  className={`pressable min-h-7 rounded px-2.5 text-[11px] font-medium ${
                                     node.cadence === 'weekly'
                                       ? 'bg-[var(--bg-elevated)] text-slate-100'
                                       : 'text-slate-400 hover:text-slate-200'
@@ -574,7 +574,7 @@ export function NodesBuilderStep({
                                     onUpdateNode(pillarKey, node.localId, { cadence: 'monthly' })
                                   }
                                   aria-pressed={node.cadence === 'monthly'}
-                                  className={`min-h-7 rounded px-2.5 text-[11px] font-medium transition-colors ${
+                                  className={`pressable min-h-7 rounded px-2.5 text-[11px] font-medium ${
                                     node.cadence === 'monthly'
                                       ? 'bg-[var(--bg-elevated)] text-slate-100'
                                       : 'text-slate-400 hover:text-slate-200'
@@ -601,7 +601,7 @@ export function NodesBuilderStep({
                                         })
                                       }
                                       aria-pressed={node.monthlyFrequency === freq}
-                                      className={`min-h-9 min-w-10 rounded border px-2 text-xs font-semibold tabular-nums transition-colors ${
+                                      className={`pressable min-h-9 min-w-10 rounded-lg border px-2 text-xs font-semibold tabular-nums ${
                                         node.monthlyFrequency === freq
                                           ? 'border-white/35 bg-zinc-100 text-zinc-950'
                                           : 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-slate-400 hover:text-slate-200'
@@ -655,7 +655,7 @@ export function NodesBuilderStep({
                                         })
                                       }
                                       aria-pressed={node.weeklyFrequency === freq}
-                                      className={`min-h-9 min-w-10 rounded border px-2 text-xs font-semibold tabular-nums transition-colors ${
+                                      className={`pressable min-h-9 min-w-10 rounded-lg border px-2 text-xs font-semibold tabular-nums ${
                                         node.weeklyFrequency === freq
                                           ? 'border-white/35 bg-zinc-100 text-zinc-950'
                                           : 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-slate-400 hover:text-slate-200'
@@ -702,7 +702,7 @@ export function NodesBuilderStep({
                                         handleRemoveMissionStep(pillarKey, node, stepIdx)
                                       }
                                       aria-label={`Remover sub-etapa ${stepIdx + 1}`}
-                                      className="rounded p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
+                                      className="pressable rounded-lg p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                     </button>
@@ -737,7 +737,7 @@ export function NodesBuilderStep({
                                   type="button"
                                   onClick={() => handleAddMissionStep(pillarKey, node)}
                                   disabled={(stepInputs[node.localId] ?? '').trim().length === 0}
-                                  className="inline-flex min-h-9 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-45"
+                                  className="btn-secondary inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-medium disabled:opacity-45"
                                 >
                                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                                   Etapa
@@ -778,7 +778,7 @@ export function NodesBuilderStep({
           type="button"
           onClick={onBack}
           disabled={isSubmitting}
-          className="pressable flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-transparent px-4 text-sm font-medium text-zinc-300 hover:bg-white/[0.04] hover:text-zinc-100 disabled:opacity-50"
+          className="btn-secondary flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium text-zinc-300 disabled:opacity-50"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Voltar aos Pilares
@@ -788,7 +788,7 @@ export function NodesBuilderStep({
           type="button"
           onClick={() => void handleActivateTree()}
           disabled={isSubmitting || emptyPillars.length > 0 || overGlobalCap}
-          className="pressable flex min-h-11 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-6 text-sm font-semibold text-zinc-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45"
+          className="btn-primary flex min-h-11 items-center justify-center gap-2 rounded-lg px-6 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {isSubmitting ? (
             <>

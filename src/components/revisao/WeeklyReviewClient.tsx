@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   CalendarCheck,
@@ -19,6 +20,7 @@ import {
 } from '@/actions/review';
 import { MasteryBanner } from '@/components/hoje/MasteryBanner';
 import type { MasteryNotice } from '@/components/hoje/types';
+import { EASE_OUT, SPRING_INDICATOR } from '@/lib/motion';
 import { PillarRadarChart } from './PillarRadarChart';
 import { RetroCheckinSection } from './RetroCheckinSection';
 import type {
@@ -52,6 +54,7 @@ export function WeeklyReviewClient({
   unlockedUntilIso,
 }: WeeklyReviewClientProps) {
   const router = useRouter();
+  const reduce = useReducedMotion();
   const [notes, setNotes] = useState(savedReview?.notes ?? '');
   const [isTogglingLock, setIsTogglingLock] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
@@ -145,7 +148,7 @@ export function WeeklyReviewClient({
         <div
           role="navigation"
           aria-label="Selecionar semana"
-          className="inline-flex rounded-lg border border-white/[0.08] bg-[#111114] p-0.5"
+          className="inline-flex rounded-xl border border-white/[0.08] bg-[#111114] p-1"
         >
           {weekOptions.map((option) => {
             const isSelected = option.weekNumber === selectedWeek.weekNumber;
@@ -153,14 +156,22 @@ export function WeeklyReviewClient({
               <Link
                 key={option.weekNumber}
                 href={`/revisao?week=${option.weekNumber}`}
-                className={`pressable flex min-h-9 flex-col justify-center rounded-md px-3.5 py-1 text-center text-xs ${
+                className={`pressable relative flex min-h-9 flex-col justify-center rounded-lg px-3.5 py-1 text-center text-xs ${
                   isSelected
-                    ? 'bg-white/[0.1] font-semibold text-zinc-100'
+                    ? 'font-semibold text-zinc-100'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <span>{option.label}</span>
-                <span className="font-mono text-[10px] font-normal text-zinc-500 tabular-nums">
+                {isSelected ? (
+                  <motion.span
+                    layoutId="review-week-pill"
+                    transition={SPRING_INDICATOR}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-lg border border-white/[0.1] bg-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                  />
+                ) : null}
+                <span className="relative z-10">{option.label}</span>
+                <span className="relative z-10 font-mono text-[10px] font-normal text-zinc-500 tabular-nums">
                   {option.rangeLabel}
                 </span>
               </Link>
@@ -169,9 +180,15 @@ export function WeeklyReviewClient({
         </div>
       </header>
 
-      {masteryNotice ? (
-        <MasteryBanner notice={masteryNotice} onDismiss={() => setMasteryNotice(null)} />
-      ) : null}
+      <AnimatePresence initial={false}>
+        {masteryNotice ? (
+          <MasteryBanner
+            key={masteryNotice.id}
+            notice={masteryNotice}
+            onDismiss={() => setMasteryNotice(null)}
+          />
+        ) : null}
+      </AnimatePresence>
 
       {savedReview ? (
         <div className="flex items-center gap-2.5 rounded-xl border border-emerald-400/25 bg-emerald-400/[0.07] px-4 py-3 text-xs text-emerald-200">
@@ -207,7 +224,7 @@ export function WeeklyReviewClient({
             maxLength={1000}
             rows={3}
             placeholder="O que funcionou bem? Qual ajuste simples melhora a próxima semana?"
-            className="w-full rounded-lg border border-white/[0.09] bg-[#09090b] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 transition-colors focus:border-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/15"
+            className="input-obsidian w-full rounded-lg px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600"
           />
         </div>
 
@@ -244,16 +261,16 @@ export function WeeklyReviewClient({
               <>
                 <Link
                   href="/arvore"
-                  className="pressable inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-amber-400 px-3.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300"
+                  className="link-arrow-nudge pressable inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-amber-400 px-3.5 text-xs font-semibold text-zinc-950 hover:bg-amber-300"
                 >
-                  Editar Árvore
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Editar Árvore</span>
+                  <ArrowRight className="btn-arrow h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => void handleLockTree()}
                   disabled={isTogglingLock}
-                  className="pressable inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#111114] px-3 text-xs font-medium text-zinc-200 hover:bg-[#18181c] disabled:opacity-50"
+                  className="btn-secondary inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-medium disabled:opacity-50"
                 >
                   {isTogglingLock ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -268,7 +285,7 @@ export function WeeklyReviewClient({
                 type="button"
                 onClick={() => void handleUnlockTree()}
                 disabled={isTogglingLock}
-                className="pressable inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-400/10 px-4 text-xs font-semibold text-amber-200 hover:bg-amber-400/20 disabled:opacity-50"
+                className="btn-amber inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-xs font-semibold disabled:opacity-50"
               >
                 {isTogglingLock ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -281,25 +298,32 @@ export function WeeklyReviewClient({
           </div>
         </div>
 
-        {feedback ? (
-          <p
-            role="status"
-            className={`rounded-lg border px-3.5 py-2.5 text-xs ${
-              feedback.type === 'ok'
-                ? 'border-emerald-400/25 bg-emerald-400/[0.08] text-emerald-200'
-                : 'border-rose-500/30 bg-rose-500/10 text-rose-200'
-            }`}
-          >
-            {feedback.text}
-          </p>
-        ) : null}
+        <AnimatePresence initial={false}>
+          {feedback ? (
+            <motion.p
+              key={`${feedback.type}-${feedback.text}`}
+              role="status"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: EASE_OUT }}
+              className={`rounded-lg border px-3.5 py-2.5 text-xs ${
+                feedback.type === 'ok'
+                  ? 'border-emerald-400/25 bg-emerald-400/[0.08] text-emerald-200'
+                  : 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+              }`}
+            >
+              {feedback.text}
+            </motion.p>
+          ) : null}
+        </AnimatePresence>
 
         <div className="flex justify-end border-t border-white/[0.07] pt-4">
           <button
             type="button"
             onClick={() => void handleCompleteReview()}
             disabled={isCompleting}
-            className="pressable inline-flex min-h-11 items-center gap-2 rounded-lg bg-zinc-100 px-5 text-sm font-semibold text-zinc-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:opacity-50"
+            className="btn-primary inline-flex min-h-11 items-center gap-2 rounded-lg px-5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:opacity-50"
           >
             {isCompleting ? (
               <>

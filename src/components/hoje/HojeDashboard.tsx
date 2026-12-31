@@ -3,8 +3,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { CalendarCheck, GitBranch } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { ArrowRight, CalendarCheck, GitBranch } from 'lucide-react';
 import type { CheckinActionData } from '@/actions/checkins';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
+import { getStaggerDelayMs } from '@/lib/motion';
 import { ActiveHabitCard } from './ActiveHabitCard';
 import { ActiveMissionCard } from './ActiveMissionCard';
 import { MasteryBanner } from './MasteryBanner';
@@ -29,6 +32,7 @@ export function HojeDashboard({
 
   const habitNodes = nodes.filter((node) => node.type === 'habit');
   const habitsDoneCount = habitNodes.filter((node) => node.doneToday).length;
+  const habitsRatio = habitNodes.length > 0 ? habitsDoneCount / habitNodes.length : 0;
 
   function handleActionResult(data: CheckinActionData) {
     setTodayXp((prev) => Math.max(0, prev + (data.action === 'checked' ? 1 : -1)));
@@ -54,41 +58,60 @@ export function HojeDashboard({
           <p className="text-sm text-zinc-400">{todayLabel}</p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-zinc-400 tabular-nums">
-          <span className="font-medium text-zinc-200">+{todayXp} XP hoje</span>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400 tabular-nums">
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#111114] px-3 py-1 font-medium text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <span className="font-mono text-emerald-400">+</span>
+            <AnimatedNumber value={todayXp} className="font-mono" />
+            <span className="text-zinc-400">XP hoje</span>
+          </span>
+
           {habitNodes.length > 0 ? (
-            <>
-              <span className="h-3.5 w-px bg-white/[0.12]" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#111114] px-3 py-1">
               <span>
-                <span className="font-medium text-zinc-200">
-                  {habitsDoneCount}/{habitNodes.length}
+                <span className="font-mono font-medium text-zinc-200">
+                  <AnimatedNumber value={habitsDoneCount} />/{habitNodes.length}
                 </span>{' '}
                 hábitos
               </span>
-            </>
+              <span className="h-1.5 w-10 overflow-hidden rounded-full bg-white/[0.08]" aria-hidden="true">
+                <span
+                  className="progress-fill block h-full w-full rounded-full bg-emerald-400"
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(1, habitsRatio))})` }}
+                />
+              </span>
+            </div>
           ) : null}
         </div>
       </header>
 
-      {masteryNotice ? (
-        <MasteryBanner notice={masteryNotice} onDismiss={() => setMasteryNotice(null)} />
-      ) : null}
+      <AnimatePresence initial={false}>
+        {masteryNotice ? (
+          <MasteryBanner
+            key={masteryNotice.id}
+            notice={masteryNotice}
+            onDismiss={() => setMasteryNotice(null)}
+          />
+        ) : null}
+      </AnimatePresence>
 
       {hasPendingWeeklyReview ? (
         <Link
           href="/revisao"
-          className="pressable flex items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3 text-xs text-amber-100 hover:bg-amber-400/[0.1]"
+          className="link-arrow-nudge pressable flex items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3 text-xs text-amber-100 hover:border-amber-400/40 hover:bg-amber-400/[0.1]"
         >
           <span className="flex items-center gap-2.5">
             <CalendarCheck className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
             A revisão da semana passada ainda está pendente.
           </span>
-          <span className="shrink-0 font-semibold text-amber-300">Revisar</span>
+          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-amber-300">
+            <span>Revisar</span>
+            <ArrowRight className="btn-arrow h-3.5 w-3.5" aria-hidden="true" />
+          </span>
         </Link>
       ) : null}
 
       {nodes.length === 0 ? (
-        <div className="surface-card space-y-4 rounded-xl p-8 text-center">
+        <div className="surface-card card-enter space-y-4 rounded-xl p-8 text-center">
           <p className="text-base font-semibold text-zinc-100">
             Todas as metas ativas foram conquistadas
           </p>
@@ -98,14 +121,14 @@ export function HojeDashboard({
           <div className="flex flex-wrap justify-center gap-3 pt-1">
             <Link
               href="/revisao"
-              className="pressable inline-flex min-h-10 items-center gap-2 rounded-lg bg-zinc-100 px-4 text-sm font-semibold text-zinc-950 hover:bg-white"
+              className="btn-primary inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold"
             >
               <CalendarCheck className="h-4 w-4" aria-hidden="true" />
               Ir para Revisão
             </Link>
             <Link
               href="/arvore"
-              className="pressable inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/[0.1] bg-[#09090b] px-4 text-sm font-medium text-zinc-200 hover:border-white/[0.18] hover:bg-white/[0.04]"
+              className="btn-secondary inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium"
             >
               <GitBranch className="h-4 w-4" aria-hidden="true" />
               Ver Árvore
@@ -114,13 +137,19 @@ export function HojeDashboard({
         </div>
       ) : (
         <div className="space-y-3">
-          {nodes.map((node) =>
-            node.type === 'habit' ? (
-              <ActiveHabitCard key={node.id} node={node} onResult={handleActionResult} />
-            ) : (
-              <ActiveMissionCard key={node.id} node={node} onResult={handleActionResult} />
-            ),
-          )}
+          {nodes.map((node, index) => (
+            <div
+              key={node.id}
+              className="card-enter"
+              style={{ ['--enter-delay' as string]: `${getStaggerDelayMs(index)}ms` }}
+            >
+              {node.type === 'habit' ? (
+                <ActiveHabitCard node={node} onResult={handleActionResult} />
+              ) : (
+                <ActiveMissionCard node={node} onResult={handleActionResult} />
+              )}
+            </div>
+          ))}
         </div>
       )}
     </section>

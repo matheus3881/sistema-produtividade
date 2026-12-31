@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarRange, Check, Loader2, Minus, Plus } from 'lucide-react';
+import { CalendarRange, Loader2, Minus, Plus } from 'lucide-react';
 import type { CheckinActionData } from '@/actions/checkins';
 import {
   recordRetroMonthlyHabitCheckinAction,
   toggleRetroHabitCheckinAction,
   toggleRetroMissionStepAction,
 } from '@/actions/review';
+import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
 import { PillarIcon } from '@/components/ui/PillarIcon';
 import { formatShortDatePtBr } from '@/lib/dates';
 import { PILLAR_BY_KEY } from '@/lib/pillars';
@@ -183,7 +184,7 @@ export function RetroCheckinSection({
                       type="button"
                       onClick={() => void handleMonthlyHabitDelta(habit.id, 'undo')}
                       disabled={habit.monthCheckinsCount === 0 || busyKey !== null}
-                      className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#111114] px-3 text-xs font-medium text-zinc-300 hover:border-white/[0.18] hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="btn-secondary inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-zinc-300 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {busyKey === undoKey ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -197,7 +198,7 @@ export function RetroCheckinSection({
                       type="button"
                       onClick={() => void handleMonthlyHabitDelta(habit.id, 'add')}
                       disabled={busyKey !== null}
-                      className="pressable inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 text-xs font-semibold text-zinc-950 hover:bg-white disabled:cursor-not-allowed disabled:opacity-45"
+                      className="btn-primary inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {busyKey === addKey ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -286,7 +287,7 @@ export function RetroCheckinSection({
                           {isBusy ? (
                             <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                           ) : source ? (
-                            <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
+                            <AnimatedCheck checked={true} className="h-3 w-3" strokeWidth={3} />
                           ) : (
                             day.shortDate.slice(0, 2)
                           )}
@@ -362,7 +363,7 @@ export function RetroCheckinSection({
                             {isBusy ? (
                               <Loader2 className="h-3 w-3 animate-spin text-zinc-200" aria-hidden="true" />
                             ) : (
-                              <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
+                              <AnimatedCheck checked={step.isDone} className="h-3 w-3" strokeWidth={3} />
                             )}
                           </span>
                           <span

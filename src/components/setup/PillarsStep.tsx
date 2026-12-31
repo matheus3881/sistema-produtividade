@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { saveActivePillarsAction } from '@/actions/setup';
+import { AnimatedCheck } from '@/components/ui/AnimatedCheck';
 import { PillarIcon } from '@/components/ui/PillarIcon';
 import { PILLAR_LIST } from '@/lib/pillars';
 import { MAX_ACTIVE_PILLARS, MIN_ACTIVE_PILLARS, type PillarKeyValue } from '@/lib/validators';
@@ -113,7 +114,7 @@ export function PillarsStep({ selectedPillars, onSaved, onBack }: PillarsStepPro
                 </div>
 
                 <span
-                  className={`flex h-5 w-5 items-center justify-center rounded border text-[10px] ${
+                  className={`flex h-5 w-5 items-center justify-center rounded border text-[10px] transition-colors duration-150 ${
                     isSelected
                       ? 'text-slate-950'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-transparent'
@@ -124,7 +125,7 @@ export function PillarsStep({ selectedPillars, onSaved, onBack }: PillarsStepPro
                       : undefined
                   }
                 >
-                  <Check className="h-3.5 w-3.5 stroke-[2.75]" aria-hidden="true" />
+                  <AnimatedCheck checked={isSelected} className="h-3.5 w-3.5" strokeWidth={2.75} />
                 </span>
               </div>
 
@@ -153,7 +154,7 @@ export function PillarsStep({ selectedPillars, onSaved, onBack }: PillarsStepPro
           type="button"
           onClick={onBack}
           disabled={isSaving}
-          className="pressable flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-transparent px-4 text-sm font-medium text-zinc-300 hover:bg-white/[0.04] hover:text-zinc-100 disabled:opacity-50"
+          className="btn-secondary flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium text-zinc-300 disabled:opacity-50"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Voltar ao Brain Dump
@@ -163,7 +164,7 @@ export function PillarsStep({ selectedPillars, onSaved, onBack }: PillarsStepPro
           type="button"
           onClick={() => void handleSaveAndContinue()}
           disabled={!isValidCount || isSaving}
-          className="pressable flex min-h-11 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-5 text-sm font-semibold text-zinc-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45"
+          className="btn-primary flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {isSaving ? (
             <>
@@ -172,8 +173,8 @@ export function PillarsStep({ selectedPillars, onSaved, onBack }: PillarsStepPro
             </>
           ) : (
             <>
-              Salvar e montar trilhas
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <span>Salvar e montar trilhas</span>
+              <ArrowRight className="btn-arrow h-4 w-4" aria-hidden="true" />
             </>
           )}
         </button>

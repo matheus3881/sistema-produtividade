@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Check, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   createBrainDumpItemAction,
   deleteBrainDumpItemAction,
   updateBrainDumpItemAction,
 } from '@/actions/setup';
+import { EASE_OUT } from '@/lib/motion';
 import { MAX_BRAIN_DUMP_ITEMS, MIN_ACTIVE_PILLARS } from '@/lib/validators';
 import type { InitialBrainDumpItem } from './types';
 
@@ -17,6 +19,7 @@ interface BrainDumpStepProps {
 }
 
 export function BrainDumpStep({ items, onItemsChange, onNext }: BrainDumpStepProps) {
+  const reduce = useReducedMotion();
   const [newContent, setNewContent] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -157,12 +160,12 @@ export function BrainDumpStep({ items, onItemsChange, onNext }: BrainDumpStepPro
               ? 'Limite de 25 itens atingido. Remova um item para adicionar outro.'
               : 'Ex.: Correr 3x por semana, Ler 12 livros, Montar reserva...'
           }
-          className="min-h-11 flex-1 rounded-lg border border-white/[0.1] bg-[#09090b] px-3.5 text-sm text-zinc-100 placeholder:text-zinc-600 transition-colors focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/15 disabled:cursor-not-allowed disabled:opacity-60"
+          className="input-obsidian min-h-11 flex-1 rounded-lg px-3.5 text-sm text-zinc-100 placeholder:text-zinc-600 disabled:cursor-not-allowed disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={isFull || isAdding || newContent.trim().length < 2}
-          className="pressable flex min-h-11 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-4 text-sm font-semibold text-zinc-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45"
+          className="btn-primary flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {isAdding ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -190,16 +193,22 @@ export function BrainDumpStep({ items, onItemsChange, onNext }: BrainDumpStepPro
           </p>
         </div>
       ) : (
-        <ul className="space-y-2" aria-label="Lista de ideias do brain dump">
-          {items.map((item, idx) => {
-            const isEditing = editingId === item.id;
-            const isBusy = busyId === item.id;
+        <ul className="relative space-y-2" aria-label="Lista de ideias do brain dump">
+          <AnimatePresence mode="popLayout" initial={false}>
+            {items.map((item, idx) => {
+              const isEditing = editingId === item.id;
+              const isBusy = busyId === item.id;
 
-            return (
-              <li
-                key={item.id}
-                className="flex items-center gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2.5"
-              >
+              return (
+                <motion.li
+                  layout
+                  key={item.id}
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.18, ease: EASE_OUT }}
+                  className="flex items-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2.5"
+                >
                 <span className="w-6 shrink-0 text-right text-xs font-medium text-slate-500 tabular-nums">
                   {idx + 1}.
                 </span>
@@ -229,7 +238,7 @@ export function BrainDumpStep({ items, onItemsChange, onNext }: BrainDumpStepPro
                         onClick={() => void handleSaveEdit(item.id)}
                         disabled={isBusy}
                         aria-label="Salvar edição"
-                        className="flex min-h-9 min-w-9 items-center justify-center rounded border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 transition-colors hover:bg-emerald-500/25 disabled:opacity-50"
+                        className="pressable flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -242,7 +251,7 @@ export function BrainDumpStep({ items, onItemsChange, onNext }: BrainDumpStepPro
                         onClick={cancelEditing}
                         disabled={isBusy}
                         aria-label="Cancelar edição"
-                        className="flex min-h-9 min-w-9 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-slate-400 transition-colors hover:text-slate-200"
+                        className="pressable flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-slate-400 hover:text-slate-200"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -259,7 +268,7 @@ export function BrainDumpStep({ items, onItemsChange, onNext }: BrainDumpStepPro
                         onClick={() => startEditing(item)}
                         disabled={isBusy}
                         aria-label={`Editar "${item.content}"`}
-                        className="flex min-h-9 min-w-9 items-center justify-center rounded text-slate-400 transition-colors hover:bg-[var(--bg-elevated)] hover:text-slate-100 disabled:opacity-50"
+                        className="pressable flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-[var(--bg-elevated)] hover:text-slate-100 disabled:opacity-50"
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -268,7 +277,7 @@ export function BrainDumpStep({ items, onItemsChange, onNext }: BrainDumpStepPro
                         onClick={() => void handleDelete(item.id)}
                         disabled={isBusy}
                         aria-label={`Remover "${item.content}"`}
-                        className="flex min-h-9 min-w-9 items-center justify-center rounded text-slate-400 transition-colors hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-50"
+                        className="pressable flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-50"
                       >
                         {isBusy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -279,9 +288,10 @@ export function BrainDumpStep({ items, onItemsChange, onNext }: BrainDumpStepPro
                     </div>
                   </>
                 )}
-              </li>
-            );
-          })}
+                </motion.li>
+              );
+            })}
+          </AnimatePresence>
         </ul>
       )}
 
@@ -296,10 +306,10 @@ export function BrainDumpStep({ items, onItemsChange, onNext }: BrainDumpStepPro
           type="button"
           onClick={onNext}
           disabled={!canProceed}
-          className="pressable flex min-h-11 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-5 text-sm font-semibold text-zinc-950 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45"
+          className="btn-primary flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45"
         >
-          Avançar para Pilares
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <span>Avançar para Pilares</span>
+          <ArrowRight className="btn-arrow h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </div>
