@@ -1,0 +1,358 @@
+@import "tailwindcss";
+
+:root {
+  --bg-base: #09090b;
+  --bg-surface: #111114;
+  --bg-elevated: #18181c;
+  --bg-subtle: #141418;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent-cyan: #38bdf8;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--bg-base);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-border-subtle: var(--border-subtle);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+html,
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile press feedback for interactive controls */
+.pressable {
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Clean obsidian hairline surface */
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* GPU-composited progress bar fill */
+.progress-fill {
+  transform-origin: left center;
+  transition: transform 280ms var(--ease-out);
+}
+
+/* Modal / drawer transitions */
+.modal-backdrop {
+  opacity: 1;
+  transition: opacity 200ms var(--ease-out);
+}
+
+@starting-style {
+  .modal-backdrop {
+    opacity: 0;
+  }
+}
+
+.modal-panel {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: center;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+@starting-style {
+  .modal-panel {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.drawer-panel {
+  transform: translateY(0);
+  transition: transform 260ms var(--ease-drawer);
+}
+
+@starting-style {
+  .drawer-panel {
+    transform: translateY(100%);
+  }
+}
+
+@media (min-width: 768px) {
+  .drawer-panel {
+    transform: translateX(0);
+  }
+
+  @starting-style {
+    .drawer-panel {
+      transform: translateX(100%);
+    }
+  }
+}
+
+/* Matte dot-matrix schematic canvas (skill tree + login backdrop) */
+.tree-schematic-canvas {
+  background-color: var(--bg-base);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Skill tree SVG schematic animations */
+@keyframes tree-trace-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tree-trace-pulse {
+  from {
+    stroke-dashoffset: 12;
+  }
+  to {
+    stroke-dashoffset: -118;
+  }
+}
+
+@keyframes tree-node-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tree-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tree-orbit-ccw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes tree-core-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes xp-badge-pop {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes banner-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tree-trace-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: tree-trace-draw 620ms var(--ease-out) forwards;
+}
+
+.tree-trace-pulse {
+  stroke-dasharray: 12 118;
+  stroke-dashoffset: 12;
+  animation: tree-trace-pulse 2.2s linear infinite;
+}
+
+.tree-trace-pulse-calm {
+  stroke-dasharray: 12 118;
+  stroke-dashoffset: 12;
+  animation: tree-trace-pulse 4.4s linear infinite;
+}
+
+.tree-trace-pulse-fast {
+  stroke-dasharray: 12 118;
+  stroke-dashoffset: 12;
+  animation: tree-trace-pulse 1.4s linear infinite;
+}
+
+.tree-node-enter {
+  animation: tree-node-enter 380ms var(--ease-out) both;
+}
+
+.tree-orbit-cw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tree-orbit-cw 36s linear infinite;
+}
+
+.tree-orbit-cw-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tree-orbit-cw 24s linear infinite;
+}
+
+.tree-orbit-ccw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tree-orbit-ccw 24s linear infinite;
+}
+
+.tree-core-breathe {
+  animation: tree-core-breathe 3.2s var(--ease-in-out) infinite;
+}
+
+.xp-badge-pop {
+  animation: xp-badge-pop 180ms var(--ease-out) both;
+}
+
+.banner-enter {
+  animation: banner-enter 220ms var(--ease-out) both;
+}
+
+.tree-node-frame {
+  transition: transform 200ms var(--ease-out);
+}
+
+.tree-node-brackets {
+  opacity: 0;
+  transform: scale(1.1);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+.tree-node-btn[data-active-node="true"] .tree-node-brackets {
+  opacity: 0.45;
+  transform: scale(1.04);
+}
+
+.tree-node-btn[data-selected="true"] .tree-node-brackets {
+  opacity: 0.95;
+  transform: scale(1);
+}
+
+.tree-node-btn:active:not(:disabled) .tree-node-frame {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tree-node-btn:hover .tree-node-frame {
+    transform: translateY(-2px);
+  }
+
+  .tree-node-btn:hover .tree-node-brackets {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable:active:not(:disabled),
+  .tree-node-btn:active:not(:disabled) .tree-node-frame {
+    transform: none;
+  }
+
+  .tree-trace-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .tree-trace-pulse,
+  .tree-trace-pulse-calm,
+  .tree-trace-pulse-fast {
+    animation: none;
+    opacity: 0;
+  }
+
+  .tree-node-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .tree-orbit-cw,
+  .tree-orbit-cw-node,
+  .tree-orbit-ccw {
+    animation: none;
+  }
+
+  .tree-core-breathe {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .xp-badge-pop,
+  .banner-enter {
+    animation: none;
+  }
+
+  .modal-panel,
+  .drawer-panel {
+    transition: opacity 150ms ease;
+    transform: none;
+  }
+
+  @starting-style {
+    .modal-panel,
+    .drawer-panel {
+      opacity: 0;
+      transform: none;
+    }
+  }
+}
