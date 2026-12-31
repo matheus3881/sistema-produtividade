@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum PillarKey {
+  saude_corpo
+  carreira_trabalho
+  estudos_habilidades
+  financas_patrimonio
+  vida_pessoal
+  projetos_criacao
+}
+
+enum NodeType {
+  habit
+  mission
+}
+
+enum HabitCadence {
+  weekly
+  monthly
+}
+
+enum NodeStatus {
+  locked
+  active
+  mastered
+}
+
+enum CheckinSource {
+  daily
+  weekly_review
+}
+
+enum BrainDumpStatus {
+  draft
+  scheduled
+  archived
+}
+
+model User {
+  id                String          @id @default(uuid()) @db.Uuid
+  name              String
+  timezone          String          @default("America/Sao_Paulo")
+  setupCompletedAt  DateTime?       @map("setup_completed_at")
+  editUnlockedUntil DateTime?       @map("edit_unlocked_until")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  tracks         Track[]
+  brainDumpItems BrainDumpItem[]
+  weeklyReviews  WeeklyReview[]
+
+  @@map("users")
+}
+
+model BrainDumpItem {
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @map("user_id") @db.Uuid
+  content         String
+  suggestedPillar PillarKey?      @map("suggested_pillar")
+  nodeId          String?         @unique @map("node_id") @db.Uuid
+  status          BrainDumpStatus @default(draft)
+  position        Int
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  node Node? @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, position])
+  @@map("brain_dump_items")
+}
+
+model Track {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  pillarKey      PillarKey @map("pillar_key")
+  isActive       Boolean   @default(false) @map("is_active")
+  maxActiveNodes Int       @default(1) @map("max_active_nodes")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nodes Node[]
+
+  @@unique([userId, pillarKey])
+  @@index([userId, isActive])
+  @@map("tracks")
+}
+
+model Node {
+  id              String     @id @default(uuid()) @db.Uuid
+  trackId         String     @map("track_id") @db.Uuid
+  position        Int
+  title           String
+  actionPhrase    String     @map("action_phrase")
+  type             NodeType
+  cadence          HabitCadence @default(weekly)
+  weeklyFrequency  Int?         @map("weekly_frequency")
+  durationWeeks    Int?         @map("duration_weeks")
+  monthlyFrequency Int?         @map("monthly_frequency")
+  durationMonths   Int?         @map("duration_months")
+  targetUnits      Int          @map("target_units")
+  completedUnits  Int        @default(0) @map("completed_units")
+  status          NodeStatus @default(locked)
+  activatedAt     DateTime?  @map("activated_at")
+  masteredAt      DateTime?  @map("mastered_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  track         Track          @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  steps         NodeStep[]
+  checkins      Checkin[]
+  brainDumpItem BrainDumpItem?
+
+  @@unique([trackId, position])
+  @@index([trackId, status])
+  @@map("nodes")
+}
+
+model NodeStep {
+  id         String    @id @default(uuid()) @db.Uuid
+  nodeId     String    @map("node_id") @db.Uuid
+  label      String
+  isDone     Boolean   @default(false) @map("is_done")
+  isImplicit Boolean   @default(false) @map("is_implicit")
+  position   Int
+  doneAt     DateTime? @map("done_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  node     Node      @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  checkins Checkin[]
+
+  @@unique([nodeId, position])
+  @@map("node_steps")
+}
+
+model Checkin {
+  id         String        @id @default(uuid()) @db.Uuid
+  nodeId     String        @map("node_id") @db.Uuid
+  stepId     String?       @map("step_id") @db.Uuid
+  date       DateTime      @db.Date
+  entryIndex Int           @default(0) @map("entry_index")
+  weekNumber Int           @map("week_number")
+  source     CheckinSource
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  node Node      @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  step NodeStep? @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@index([nodeId, weekNumber])
+  @@index([weekNumber])
+  @@index([date])
+  @@map("checkins")
+}
+
+model WeeklyReview {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  weekNumber  Int      @map("week_number")
+  notes       String?
+  completedAt DateTime @default(now()) @map("completed_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekNumber])
+  @@map("weekly_reviews")
+}
